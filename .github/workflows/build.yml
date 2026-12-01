@@ -1,5 +1,5 @@
 
-name: Build Car Payment APK
+name: Car Payment Native APK
 
 on:
   workflow_dispatch:
@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,25 +26,33 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Gradle
+      - name: Install Android SDK 34
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Extract Android project
+      - name: Extract project ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
           test -n "$ZIP_FILE"
-          mkdir android-project
-          unzip "$ZIP_FILE" -d android-project
+          mkdir project
+          unzip -q "$ZIP_FILE" -d project
+          test -f project/settings.gradle.kts
+          test -f project/app/build.gradle.kts
 
-      - name: Build APK
+      - name: Build Native APK
         run: |
-          cd android-project
-          gradle assembleDebug
+          cd project
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: CarPayment-APK
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          name: CarPayment-Native-APK
+          path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+

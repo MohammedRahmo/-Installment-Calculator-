@@ -40,6 +40,36 @@ jobs:
           test -f project/settings.gradle.kts
           test -f project/app/build.gradle.kts
 
+      - name: Install App Launcher Icon
+        run: |
+          unzip -oq CarPayment-Launcher-Icon-Assets.zip -d project
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("project/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+
+          m = re.search(r'<application\b[^>]*>', s)
+          if not m:
+              raise SystemExit("Application tag not found")
+
+          tag = m.group(0)
+
+          if 'android:icon=' in tag:
+              tag = re.sub(
+                  r'android:icon="[^"]*"',
+                  'android:icon="@mipmap/ic_launcher"',
+                  tag
+              )
+          else:
+              tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher">'
+
+          s = s[:m.start()] + tag + s[m.end():]
+          p.write_text(s)
+          print("Launcher icon configured successfully")
+          PY
       - name: Configure release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
